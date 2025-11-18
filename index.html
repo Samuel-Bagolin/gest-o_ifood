@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gourmet Insights Pro - Painel de Análise de Food Service</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #1a3c40;
+            --secondary: #2d5d50;
+            --accent: #4a9b8d;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --success: #28a745;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --sidebar-width: 250px;
+            --sidebar-collapsed: 70px;
+            --header-height: 60px;
+            --transition: all 0.3s ease;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7f9;
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+
+        /* Splash Screen */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .splash-logo {
+            font-size: 3rem;
+            color: white;
+            margin-bottom: 1rem;
+        }
+
+        .splash-title {
+            font-size: 2rem;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .splash-subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-top: 2rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Layout Principal */
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            color: white;
+            transition: var(--transition);
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed);
+        }
+
+        .sidebar-header {
+            padding: 1.5rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            font-size: 1.8rem;
+            color: var(--accent);
+        }
+
+        .logo-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .toggle-sidebar {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .toggle-sidebar:hover {
+            color: var(--accent);
+        }
+
+        .sidebar-menu {
+            padding: 1rem 0;
+        }
+
+        .menu-item {
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .menu-item:hover, .menu-item.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--accent);
+        }
+
+        .menu-item i {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .menu-text {
+            transition: var(--transition);
+        }
+
+        .sidebar.collapsed .menu-text {
+            opacity: 0;
+            width: 0;
+            overflow: hidden;
+        }
+
+        /* Conteúdo Principal */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            transition: var(--transition);
+        }
+
+        .main-content.expanded {
+            margin-left: var(--sidebar-collapsed);
+        }
+
+        /* Header */
+        .header {
+            height: var(--header-height);
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .period-filter {
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius);
+            border: 1px solid #ddd;
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Conteúdo das Abas */
+        .tab-content {
+            padding: 1.5rem;
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Cards de KPI */
+        .kpi-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .kpi-title {
+            font-size: 0.9rem;
+            color: var(--gray);
+            font-weight: 500;
+        }
+
+        .kpi-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-trend {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        .trend-up {
+            color: var(--success);
+        }
+
+        .trend-down {
+            color: var(--danger);
+        }
+
+        /* Gráficos */
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-btn {
+            background: none;
+            border: none;
+            color: var(--gray);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .chart-btn:hover {
+            color: var(--primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Tabelas */
+        .table-card {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.8rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-completed {
+            background-color: rgba(40, 167, 69, 0.1);
+            color: var(--success);
+        }
+
+        .status-pending {
+            background-color: rgba(255, 193, 7, 0.1);
+            color: var(--warning);
+        }
+
+        .status-cancelled {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: var(--danger);
+        }
+
+        .stock-low {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        /* Painel Premium Bloqueado */
+        .premium-locked {
+            background-color: white;
+            border-radius: var(--radius);
+            padding: 3rem 2rem;
+            box-shadow: var(--shadow);
+            text-align: center;
+            margin: 2rem 0;
+        }
+
+        .premium-icon {
+            font-size: 4rem;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        .premium-title {
+            font-size: 1.8rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .premium-description {
+            color: var(--gray);
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.6;
+        }
+
+        .upgrade-btn {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 10px rgba(26, 60, 64, 0.3);
+        }
+
+        .upgrade-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(26, 60, 64, 0.4);
+        }
+
+        /* Responsividade */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+            }
+
+            .sidebar .menu-text {
+                opacity: 0;
+                width: 0;
+                overflow: hidden;
+            }
+
+            .main-content {
+                margin-left: var(--sidebar-collapsed);
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .kpi-cards {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .header-title {
+                font-size: 1.2rem;
+            }
+
+            .period-filter {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .kpi-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 0 1rem;
+            }
+
+            .header-actions {
+                gap: 0.5rem;
+            }
+
+            .user-name {
+                display: none;
+            }
+
+            .tab-content {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+        <div class="splash-logo">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <h1 class="splash-title">Gourmet Insights Pro</h1>
+        <p class="splash-subtitle">Painel de Análise de Food Service</p>
+        <div class="loader"></div>
+    </div>
+
+    <!-- Layout Principal -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-utensils logo-icon"></i>
+                    <span class="logo-text">Gourmet Insights</span>
+                </div>
+                <button class="toggle-sidebar">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item active" data-tab="overview">
+                    <i class="fas fa-home"></i>
+                    <span class="menu-text">Visão Geral</span>
+                </div>
+                <div class="menu-item" data-tab="sales">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="menu-text">Vendas e Pedidos</span>
+                </div>
+                <div class="menu-item" data-tab="operations">
+                    <i class="fas fa-cogs"></i>
+                    <span class="menu-text">Operações e Estoque</span>
+                </div>
+                <div class="menu-item" data-tab="settings">
+                    <i class="fas fa-cog"></i>
+                    <span class="menu-text">Configurações</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conteúdo Principal -->
+        <div class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h1 class="header-title" id="current-tab-title">Visão Geral</h1>
+                <div class="header-actions">
+                    <select class="period-filter" id="period-filter">
+                        <option value="today">Hoje</option>
+                        <option value="week" selected>Esta Semana</option>
+                        <option value="month">Este Mês</option>
+                        <option value="quarter">Este Trimestre</option>
+                    </select>
+                    <div class="user-profile">
+                        <div class="user-avatar">GP</div>
+                        <span class="user-name">Gerente Pro</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conteúdo das Abas -->
+            <div class="tab-content active" id="overview">
+                <!-- Cards de KPI -->
+                <div class="kpi-cards">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-title">Receita Total</div>
+                            <div class="kpi-icon" style="background-color: var(--accent);">
+                                <i class="fas fa-dollar-sign"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="total-revenue">R$ 12.458,90</div>
+                        <div class="kpi-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>12.5% em relação ao período anterior</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-title">Ticket Médio</div>
+                            <div class="kpi-icon" style="background-color: var(--secondary);">
+                                <i class="fas fa-receipt"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="average-ticket">R$ 45,60</div>
+                        <div class="kpi-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>5.2% em relação ao período anterior</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-title">Número de Pedidos</div>
+                            <div class="kpi-icon" style="background-color: var(--primary);">
+                                <i class="fas fa-shopping-bag"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="total-orders">273</div>
+                        <div class="kpi-trend trend-up">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>8.7% em relação ao período anterior</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-title">CMV</div>
+                            <div class="kpi-icon" style="background-color: var(--warning);">
+                                <i class="fas fa-percentage"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="cmv">32.5%</div>
+                        <div class="kpi-trend trend-down">
+                            <i class="fas fa-arrow-down"></i>
+                            <span>2.1% em relação ao período anterior</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos -->
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Receita Diária</h3>
+                            <div class="chart-actions">
+                                <button class="chart-btn"><i class="fas fa-download"></i></button>
+                                <button class="chart-btn"><i class="fas fa-expand"></i></button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Distribuição de Pedidos por Canal</h3>
+                            <div class="chart-actions">
+                                <button class="chart-btn"><i class="fas fa-download"></i></button>
+                                <button class="chart-btn"><i class="fas fa-expand"></i></button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="ordersChannelChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="sales">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Vendas por Categoria de Produto</h3>
+                        <div class="chart-actions">
+                            <button class="chart-btn"><i class="fas fa-download"></i></button>
+                            <button class="chart-btn"><i class="fas fa-expand"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="salesByCategoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3 class="table-title">Pedidos Recentes</h3>
+                        <button class="chart-btn"><i class="fas fa-sync-alt"></i></button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Cliente</th>
+                                    <th>Data/Hora</th>
+                                    <th>Valor</th>
+                                    <th>Canal</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>#5842</td>
+                                    <td>Maria Silva</td>
+                                    <td>10/10/2023 19:30</td>
+                                    <td>R$ 78,50</td>
+                                    <td>Balcão</td>
+                                    <td><span class="status status-completed">Concluído</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#5841</td>
+                                    <td>João Santos</td>
+                                    <td>10/10/2023 19:15</td>
+                                    <td>R$ 125,90</td>
+                                    <td>iFood</td>
+                                    <td><span class="status status-completed">Concluído</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#5840</td>
+                                    <td>Ana Costa</td>
+                                    <td>10/10/2023 18:45</td>
+                                    <td>R$ 42,30</td>
+                                    <td>Uber Eats</td>
+                                    <td><span class="status status-pending">Preparando</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#5839</td>
+                                    <td>Pedro Alves</td>
+                                    <td>10/10/2023 18:20</td>
+                                    <td>R$ 96,80</td>
+                                    <td>Balcão</td>
+                                    <td><span class="status status-completed">Concluído</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#5838</td>
+                                    <td>Carla Mendes</td>
+                                    <td>10/10/2023 17:55</td>
+                                    <td>R$ 63,40</td>
+                                    <td>Site</td>
+                                    <td><span class="status status-cancelled">Cancelado</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="operations">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Desperdício por Categoria</h3>
+                        <div class="chart-actions">
+                            <button class="chart-btn"><i class="fas fa-download"></i></button>
+                            <button class="chart-btn"><i class="fas fa-expand"></i></button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="wasteChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3 class="table-title">Itens com Estoque Baixo</h3>
+                        <button class="chart-btn"><i class="fas fa-bell"></i></button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Categoria</th>
+                                    <th>Estoque Atual</th>
+                                    <th>Estoque Mínimo</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Filé Mignon</td>
+                                    <td>Carnes</td>
+                                    <td class="stock-low">5 kg</td>
+                                    <td>15 kg</td>
+                                    <td><span class="status status-pending">Reposição Urgente</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Queijo Gorgonzola</td>
+                                    <td>Laticínios</td>
+                                    <td class="stock-low">800 g</td>
+                                    <td>2 kg</td>
+                                    <td><span class="status status-pending">Reposição Urgente</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Vinho Tinto</td>
+                                    <td>Bebidas</td>
+                                    <td class="stock-low">8 garrafas</td>
+                                    <td>20 garrafas</td>
+                                    <td><span class="status status-pending">Reposição Necessária</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Azeite de Oliva</td>
+                                    <td>Condimentos</td>
+                                    <td class="stock-low">3 litros</td>
+                                    <td>10 litros</td>
+                                    <td><span class="status status-pending">Reposição Necessária</span></td>
+                                </tr>
+                                <tr>
+                                    <td>Café Especial</td>
+                                    <td>Bebidas</td>
+                                    <td>12 kg</td>
+                                    <td>10 kg</td>
+                                    <td><span class="status status-completed">Estoque OK</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="settings">
+                <div class="premium-locked">
+                    <div class="premium-icon">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <h2 class="premium-title">Recurso Premium Bloqueado</h2>
+                    <p class="premium-description">
+                        Esta funcionalidade está disponível apenas para assinantes do plano Premium. 
+                        Atualize seu plano para acessar análises avançadas, relatórios detalhados 
+                        e ferramentas exclusivas de gestão para otimizar seu negócio de food service.
+                    </p>
+                    <button class="upgrade-btn">Atualizar Plano</button>
+                </div>
+
+                <div class="table-card">
+                    <div class="table-header">
+                        <h3 class="table-title">Configurações Básicas</h3>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Configuração</th>
+                                    <th>Valor Atual</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Notificações por Email</td>
+                                    <td>Ativado</td>
+                                    <td><button class="chart-btn"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Idioma do Sistema</td>
+                                    <td>Português (Brasil)</td>
+                                    <td><button class="chart-btn"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Moeda</td>
+                                    <td>Real Brasileiro (R$)</td>
+                                    <td><button class="chart-btn"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Fuso Horário</td>
+                                    <td>Brasília (UTC-3)</td>
+                                    <td><button class="chart-btn"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Splash Screen
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                document.getElementById('splash-screen').style.opacity = '0';
+                setTimeout(function() {
+                    document.getElementById('splash-screen').style.display = 'none';
+                }, 500);
+            }, 2000);
+        });
+
+        // Toggle Sidebar
+        document.querySelector('.toggle-sidebar').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.toggle('collapsed');
+            document.querySelector('.main-content').classList.toggle('expanded');
+        });
+
+        // Troca de Abas
+        const menuItems = document.querySelectorAll('.menu-item');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const currentTabTitle = document.getElementById('current-tab-title');
+
+        menuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                // Remove a classe active de todos os itens do menu
+                menuItems.forEach(i => i.classList.remove('active'));
+                // Adiciona a classe active ao item clicado
+                this.classList.add('active');
+                
+                // Oculta todas as abas
+                tabContents.forEach(tab => tab.classList.remove('active'));
+                
+                // Mostra a aba correspondente
+                const tabId = this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                
+                // Atualiza o título da aba atual
+                currentTabTitle.textContent = this.querySelector('.menu-text').textContent;
+            });
+        });
+
+        // Gráficos
+        let revenueChart, ordersChannelChart, salesByCategoryChart, wasteChart;
+
+        function initCharts() {
+            // Gráfico de Receita Diária
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            revenueChart = new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                    datasets: [{
+                        label: 'Receita (R$)',
+                        data: [1850, 2200, 1950, 2400, 2800, 3200, 2900],
+                        borderColor: '#4a9b8d',
+                        backgroundColor: 'rgba(74, 155, 141, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Distribuição de Pedidos por Canal
+            const ordersChannelCtx = document.getElementById('ordersChannelChart').getContext('2d');
+            ordersChannelChart = new Chart(ordersChannelCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Balcão', 'iFood', 'Uber Eats', 'Site', 'Telefone'],
+                    datasets: [{
+                        data: [35, 25, 20, 15, 5],
+                        backgroundColor: [
+                            '#1a3c40',
+                            '#2d5d50',
+                            '#4a9b8d',
+                            '#6c757d',
+                            '#adb5bd'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Vendas por Categoria
+            const salesByCategoryCtx = document.getElementById('salesByCategoryChart').getContext('2d');
+            salesByCategoryChart = new Chart(salesByCategoryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Pratos Principais', 'Bebidas', 'Sobremesas', 'Aperitivos', 'Saladas'],
+                    datasets: [{
+                        label: 'Vendas (R$)',
+                        data: [5200, 2800, 1500, 1200, 900],
+                        backgroundColor: '#4a9b8d',
+                        borderColor: '#2d5d50',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Desperdício por Categoria
+            const wasteCtx = document.getElementById('wasteChart').getContext('2d');
+            wasteChart = new Chart(wasteCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Vegetais', 'Carnes', 'Laticínios', 'Pães', 'Outros'],
+                    datasets: [{
+                        data: [40, 25, 15, 12, 8],
+                        backgroundColor: [
+                            '#1a3c40',
+                            '#2d5d50',
+                            '#4a9b8d',
+                            '#6c757d',
+                            '#adb5bd'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Filtro de Período
+        document.getElementById('period-filter').addEventListener('change', function() {
+            const period = this.value;
+            updateChartsData(period);
+        });
+
+        function updateChartsData(period) {
+            // Simulação de atualização de dados baseada no período selecionado
+            let revenueData, ordersData, salesData, wasteData;
+            
+            switch(period) {
+                case 'today':
+                    revenueData = [800, 1200, 1500, 1800, 2200, 2500, 2800];
+                    ordersData = [20, 30, 25, 15, 10];
+                    salesData = [1800, 1000, 600, 400, 300];
+                    wasteData = [15, 10, 8, 5, 2];
+                    break;
+                case 'week':
+                    revenueData = [1850, 2200, 1950, 2400, 2800, 3200, 2900];
+                    ordersData = [35, 25, 20, 15, 5];
+                    salesData = [5200, 2800, 1500, 1200, 900];
+                    wasteData = [40, 25, 15, 12, 8];
+                    break;
+                case 'month':
+                    revenueData = [12500, 14200, 13800, 15600, 17200, 18500, 19200, 21000, 20500, 19800, 21500, 22800, 23500, 24200, 23800, 24500, 25200, 26800, 27500, 28200, 29000, 28500, 27800, 26500, 27200, 28500, 29200, 29800, 30500, 31200];
+                    ordersData = [40, 30, 15, 10, 5];
+                    salesData = [18500, 9800, 5200, 3800, 2500];
+                    wasteData = [120, 80, 50, 40, 30];
+                    break;
+                case 'quarter':
+                    revenueData = [85000, 92000, 105000];
+                    ordersData = [45, 30, 15, 7, 3];
+                    salesData = [62000, 35000, 18000, 12000, 8000];
+                    wasteData = [350, 220, 150, 100, 80];
+                    break;
+            }
+            
+            // Atualiza os gráficos
+            if (revenueChart) {
+                revenueChart.data.datasets[0].data = revenueData;
+                revenueChart.update();
+            }
+            
+            if (ordersChannelChart) {
+                ordersChannelChart.data.datasets[0].data = ordersData;
+                ordersChannelChart.update();
+            }
+            
+            if (salesByCategoryChart) {
+                salesByCategoryChart.data.datasets[0].data = salesData;
+                salesByCategoryChart.update();
+            }
+            
+            if (wasteChart) {
+                wasteChart.data.datasets[0].data = wasteData;
+                wasteChart.update();
+            }
+            
+            // Atualiza os cards de KPI
+            updateKPICards(period);
+        }
+
+        function updateKPICards(period) {
+            let revenue, ticket, orders, cmv;
+            
+            switch(period) {
+                case 'today':
+                    revenue = 'R$ 2.800,00';
+                    ticket = 'R$ 42,30';
+                    orders = '66';
+                    cmv = '31.2%';
+                    break;
+                case 'week':
+                    revenue = 'R$ 12.458,90';
+                    ticket = 'R$ 45,60';
+                    orders = '273';
+                    cmv = '32.5%';
+                    break;
+                case 'month':
+                    revenue = 'R$ 312.000,00';
+                    ticket = 'R$ 48,20';
+                    orders = '6472';
+                    cmv = '33.8%';
+                    break;
+                case 'quarter':
+                    revenue = 'R$ 1.050.000,00';
+                    ticket = 'R$ 50,10';
+                    orders = '20958';
+                    cmv = '34.2%';
+                    break;
+            }
+            
+            document.getElementById('total-revenue').textContent = revenue;
+            document.getElementById('average-ticket').textContent = ticket;
+            document.getElementById('total-orders').textContent = orders;
+            document.getElementById('cmv').textContent = cmv;
+        }
+
+        // Botão de Upgrade
+        document.querySelector('.upgrade-btn').addEventListener('click', function() {
+            alert('Redirecionando para a página de atualização de plano...');
+        });
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+        });
+    </script>
+</body>
+</html>
